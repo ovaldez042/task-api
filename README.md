@@ -37,7 +37,7 @@ Instalación y ejecución
 
 1. Clonar el repositorio
 
-git clone URL_DEL_REPOSITORIO
+git clone https://github.com/ovaldez042/task-api.git
 cd task-api
 
 2. Crear un entorno virtual
