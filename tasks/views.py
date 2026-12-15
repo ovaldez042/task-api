@@ -1,9 +1,12 @@
+
 from rest_framework import viewsets
 from rest_framework.exceptions import ValidationError
+from rest_framework.generics import CreateAPIView
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import AllowAny
 
 from .models import Task
-from .serializers import TaskSerializer
+from .serializers import RegisterSerializer, TaskSerializer
 
 
 class TaskPagination(PageNumberPagination):
@@ -17,10 +20,11 @@ class TaskViewSet(viewsets.ModelViewSet):
     pagination_class = TaskPagination
 
     def get_queryset(self):
-        queryset = Task.objects.all().order_by("due_date", "id")
+        queryset = Task.objects.filter(
+            owner=self.request.user
+        ).order_by("due_date", "id")
 
         status = self.request.query_params.get("status")
-        responsible = self.request.query_params.get("responsible")
 
         if status:
             valid_statuses = Task.Status.values
@@ -32,9 +36,12 @@ class TaskViewSet(viewsets.ModelViewSet):
 
             queryset = queryset.filter(status=status)
 
-        if responsible:
-            queryset = queryset.filter(
-                responsible__icontains=responsible.strip()
-            )
-
         return queryset
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+class RegisterView(CreateAPIView):
+    serializer_class = RegisterSerializer
+    permission_classes = [AllowAny]

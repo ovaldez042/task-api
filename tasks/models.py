@@ -1,3 +1,5 @@
+
+from django.conf import settings
 from django.db import models
 
 
@@ -8,6 +10,11 @@ class Task(models.Model):
         IN_PROGRESS = "in_progress", "En curso"
         DONE = "done", "Hecha"
 
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="tasks"
+    )
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     status = models.CharField(
@@ -15,7 +22,6 @@ class Task(models.Model):
         choices=Status.choices,
         default=Status.PENDING
     )
-    responsible = models.CharField(max_length=100)
     due_date = models.DateField()
 
     def __str__(self):

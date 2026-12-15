@@ -1,179 +1,295 @@
-Task API
+# Task API
 
-API REST para la gestión de tareas, desarrollada con Python, Django y Django REST Framework.
+REST API for task management, developed with Python, Django and Django REST Framework.
 
-El proyecto permite administrar tareas mediante operaciones CRUD, aplicar filtros por estado y responsable, y consultar los resultados mediante paginación.
+The API provides user registration, JWT authentication and task management through CRUD operations. Each authenticated user can access and manage only their own tasks.
 
-Características
+## Features
 
-- Crear tareas.
-- Consultar todas las tareas o una tarea específica.
-- Actualizar tareas completa o parcialmente.
-- Eliminar tareas.
-- Filtrar por estado.
-- Buscar por responsable.
-- Combinar filtros en una misma consulta.
-- Paginación configurable.
-- Validación de datos de entrada.
-- Respuestas HTTP adecuadas.
-- Pruebas automatizadas.
+- User registration with password validation.
+- JWT authentication using access and refresh tokens.
+- Refresh token rotation and blacklisting.
+- Protected task endpoints.
+- User-owned tasks and access isolation.
+- Create, retrieve, update and delete tasks.
+- Filter tasks by status.
+- Configurable pagination.
+- Input validation and appropriate HTTP responses.
+- Automated tests.
 
-Tecnologías utilizadas
+## Technologies
 
-Tecnología| Versión
-Python| 3.13
-Django| 5.2.19
-Django REST Framework| 3.18.3
-SQLite| Incluido con Python
-Git| Control de versiones
+| Technology | Version |
+|---|---|
+| Python | 3.12 |
+| Django | 5.2.19 |
+| Django REST Framework | 3.18.3 |
+| Simple JWT | 5.5.1 |
+| SQLite | Development database |
+| Git | Version control |
 
-Requisitos
+## Requirements
 
-- Python 3.10 o superior.
+- Python 3.12.
 - pip.
 - Git.
 
-Instalación y ejecución
+## Installation
 
-1. Clonar el repositorio
+### 1. Clone the repository
 
+```bash
 git clone https://github.com/ovaldez042/task-api.git
 cd task-api
+```
 
-2. Crear un entorno virtual
+### 2. Create a virtual environment
 
-python -m venv .venv
+**Windows PowerShell:**
 
-Activarlo:
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+```
 
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
+```
 
-3. Instalar las dependencias
+### 3. Install dependencies
 
-pip install -r requirements.txt
+```bash
+python -m pip install -r requirements.txt
+```
 
-4. Aplicar las migraciones
+### 4. Configure environment variables
 
+Create a `.env` file in the project root using `.env.example` as a reference.
+
+```env
+DJANGO_SECRET_KEY=your-secret-key
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+```
+
+Generate a secret key with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+Use the generated value for `DJANGO_SECRET_KEY`. Do not publish the `.env` file.
+
+### 5. Apply database migrations
+
+```bash
 python manage.py migrate
+```
 
-5. Iniciar el servidor
+### 6. Run the development server
 
+```bash
 python manage.py runserver
+```
 
-La API estará disponible en:
+The API will be available at:
 
-http://127.0.0.1:8000/api/tasks/
+`http://127.0.0.1:8000/`
 
-Endpoints disponibles
+## Authentication
 
-Método| Endpoint| Descripción
-GET| "/api/tasks/"| Listar tareas
-POST| "/api/tasks/"| Crear una tarea
-GET| "/api/tasks/{id}/"| Consultar una tarea
-PUT| "/api/tasks/{id}/"| Actualizar una tarea completa
-PATCH| "/api/tasks/{id}/"| Actualizar parcialmente
-DELETE| "/api/tasks/{id}/"| Eliminar una tarea
+The API uses JSON Web Tokens (JWT).
 
-Estructura de una tarea
+### Register a user
 
-Ejemplo de solicitud para crear una tarea:
+**POST** `/api/auth/register/`
 
+Request:
+
+```json
 {
-  "title": "Preparar documentación",
-  "description": "Completar la documentación del proyecto",
-  "status": "pending",
-  "responsible": "Juan",
-  "due_date": "2026-12-15"
+  "username": "john",
+  "email": "john@example.com",
+  "password": "StrongPassword!2026",
+  "password_confirm": "StrongPassword!2026"
 }
+```
 
-Campos
+### Obtain tokens
 
-Campo| Tipo| Descripción
-"id"| Integer| Identificador generado automáticamente
-"title"| String| Título de la tarea
-"description"| String| Descripción opcional
-"status"| String| Estado de la tarea
-"responsible"| String| Persona responsable
-"due_date"| Date| Fecha límite en formato "YYYY-MM-DD"
+**POST** `/api/auth/token/`
 
-El título, el responsable y la fecha límite son obligatorios. La descripción puede estar vacía.
+Request:
 
-Estados disponibles
+```json
+{
+  "username": "john",
+  "password": "StrongPassword!2026"
+}
+```
 
-Valor| Descripción
-"pending"| Pendiente
-"in_progress"| En curso
-"done"| Hecha
+The response includes an access token and a refresh token.
 
-Filtros
+### Refresh access token
 
-La API permite filtrar las tareas mediante parámetros en la URL.
+**POST** `/api/auth/token/refresh/`
 
-Filtrar por estado
+Request:
 
+```json
+{
+  "refresh": "your-refresh-token"
+}
+```
+
+Refresh tokens are rotated and previously used refresh tokens are blacklisted.
+
+### Authenticated requests
+
+Protected endpoints require the access token in the Authorization header:
+
+```http
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+Token configuration:
+
+- Access token lifetime: 15 minutes.
+- Refresh token lifetime: 1 day.
+- Refresh token rotation: enabled.
+- Blacklisting after rotation: enabled.
+
+## Task endpoints
+
+All task endpoints require authentication.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/tasks/` | List own tasks |
+| POST | `/api/tasks/` | Create a task |
+| GET | `/api/tasks/{id}/` | Retrieve own task |
+| PUT | `/api/tasks/{id}/` | Replace a task |
+| PATCH | `/api/tasks/{id}/` | Partially update a task |
+| DELETE | `/api/tasks/{id}/` | Delete a task |
+
+### Create a task
+
+**POST** `/api/tasks/`
+
+Request:
+
+```json
+{
+  "title": "Complete project documentation",
+  "description": "Update the project README",
+  "status": "pending",
+  "due_date": "2026-12-25"
+}
+```
+
+The task owner is assigned automatically from the authenticated user. The `owner` field is read-only.
+
+### Task fields
+
+| Field | Type | Description |
+|---|---|---|
+| id | Integer | Automatically generated identifier |
+| title | String | Task title, maximum 200 characters |
+| description | String | Optional description |
+| status | String | Task status |
+| owner | Integer | Associated user identifier, read-only |
+| due_date | Date | Due date in YYYY-MM-DD format |
+
+### Available statuses
+
+| Value | Description |
+|---|---|
+| `pending` | Pending |
+| `in_progress` | In progress |
+| `done` | Done |
+
+## Filtering and pagination
+
+### Filter by status
+
+```http
 GET /api/tasks/?status=pending
+```
 
-Filtrar por responsable
+Valid values are `pending`, `in_progress` and `done`.
 
-GET /api/tasks/?responsible=Juan
+Invalid status values return HTTP 400.
 
-Combinar filtros
+### Pagination
 
-GET /api/tasks/?status=in_progress&responsible=Juan
+- Default page size: 10 tasks.
+- Maximum page size: 50 tasks.
+- Page size can be customized using `page_size`.
 
-La búsqueda por responsable admite coincidencias parciales y no distingue entre mayúsculas y minúsculas.
+Example:
 
-Los estados no válidos producen una respuesta HTTP 400.
-
-Paginación
-
-La API utiliza paginación por número de página.
-
-- Tamaño predeterminado: 10 tareas.
-- Tamaño máximo: 50 tareas por página.
-
-Ejemplo:
-
+```http
 GET /api/tasks/?page=1&page_size=5
+```
 
-La respuesta incluye los resultados y los enlaces a la página siguiente y anterior cuando corresponda.
+The response includes the total count, next and previous page links, and the results.
 
-Códigos de respuesta HTTP
+## User data isolation
 
-Código| Significado
-"200 OK"| Consulta o actualización correcta
-"201 Created"| Tarea creada correctamente
-"204 No Content"| Tarea eliminada correctamente
-"400 Bad Request"| Datos o filtros inválidos
-"404 Not Found"| Recurso inexistente
+Each task belongs to an authenticated user.
 
-Pruebas automatizadas
+The API enforces ownership at the queryset level:
 
-Para ejecutar las pruebas:
+- Users can list only their own tasks.
+- Users cannot retrieve another user's tasks.
+- Users cannot update or delete another user's tasks.
+- Task ownership is assigned by the server and cannot be changed through the API.
 
+## HTTP status codes
+
+| Code | Meaning |
+|---|---|
+| 200 OK | Successful retrieval or update |
+| 201 Created | Resource created |
+| 204 No Content | Resource deleted |
+| 400 Bad Request | Invalid data or filter |
+| 401 Unauthorized | Authentication required or invalid token |
+| 404 Not Found | Resource not found or not owned by the user |
+
+## Automated tests
+
+Run the test suite with:
+
+```bash
 python manage.py test
+```
 
-La suite actual incluye ocho pruebas que verifican:
+The current test suite contains 19 tests covering:
 
-- Creación de tareas.
-- Listado de tareas.
-- Aplicación de filtros.
-- Actualización de tareas.
-- Rechazo de datos inválidos.
-- Eliminación de tareas.
-- Funcionamiento de la paginación.
-- Rechazo de filtros con estados no válidos.
+- User registration.
+- Password validation and confirmation.
+- JWT token generation.
+- JWT refresh and token rotation.
+- Refresh token blacklisting.
+- Access using a real JWT.
+- Authentication requirements.
+- User task isolation.
+- Task CRUD operations.
+- Input validation.
+- Pagination and status filtering.
 
-Estructura del proyecto
+## Project structure
 
+```text
 task-api/
-│
 ├── config/
 │   ├── settings.py
 │   ├── urls.py
 │   ├── asgi.py
 │   └── wsgi.py
-│
 ├── tasks/
 │   ├── migrations/
 │   ├── models.py
@@ -182,36 +298,37 @@ task-api/
 │   ├── urls.py
 │   ├── tests.py
 │   └── admin.py
-│
+├── .env.example
 ├── .gitignore
+├── LICENSE
 ├── manage.py
 ├── requirements.txt
 └── README.md
+```
 
-Decisiones técnicas
+## Technical decisions
 
-- Django REST Framework: se utilizó para construir la API y gestionar la serialización y validación de datos.
-- ModelViewSet: permite centralizar las operaciones CRUD y mantener las vistas concisas.
-- SQLite: se eligió para facilitar la instalación y ejecución local sin depender de un servidor externo.
-- PageNumberPagination: permite controlar el tamaño de las respuestas y limitar el número máximo de resultados.
-- Filtros en el queryset: permiten combinar criterios de búsqueda y mantener las consultas organizadas.
-- Campo de texto para el responsable: se utiliza porque el alcance actual no requiere autenticación ni administración de usuarios.
+- **Django REST Framework:** Provides API views, serialization, validation and HTTP response handling.
+- **Simple JWT:** Implements stateless authentication using access and refresh tokens.
+- **Django user model:** Provides user management and password hashing.
+- **ModelViewSet:** Centralizes CRUD operations.
+- **Queryset ownership filtering:** Ensures users can access only their own tasks.
+- **SQLite:** Simplifies local development without requiring an external database.
+- **PageNumberPagination:** Controls response size and pagination.
+- **Automated tests:** Validate authentication, authorization and API behavior.
 
-Mejoras futuras
+## Future improvements
 
-- Incorporar autenticación y permisos.
-- Asociar responsables a usuarios registrados.
-- Añadir documentación interactiva mediante OpenAPI.
-- Incorporar PostgreSQL para entornos de producción.
-- Ampliar la cobertura de pruebas.
-- Configurar integración continua.
+- PostgreSQL integration.
+- OpenAPI documentation with Swagger UI.
+- Docker and Docker Compose.
+- Continuous integration with GitHub Actions.
+- Additional integration and security tests.
 
-Uso de inteligencia artificial
+## AI-assisted development
 
-Se utilizó ChatGPT como herramienta de apoyo durante el desarrollo para analizar los requisitos, orientar la estructura del proyecto, revisar implementaciones y resolver errores.
+ChatGPT was used as a development support tool for requirement analysis, implementation guidance, code review and troubleshooting. Proposed changes were reviewed and tested locally.
 
-Las propuestas se fueron aplicando y verificando en el entorno local. Se realizaron pruebas manuales de los endpoints y se ejecutaron las pruebas automatizadas para comprobar el funcionamiento de la API.
+## License
 
-Licencia
-
-Proyecto desarrollado con fines de evaluación técnica.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
