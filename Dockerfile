@@ -9,11 +9,7 @@ WORKDIR /app
 COPY requirements.txt .
 COPY wheelhouse /wheelhouse
 
-RUN if [ -n "$(find /wheelhouse -maxdepth 1 -name '*.whl' -print -quit)" ]; then \
-        pip install --no-index --find-links=/wheelhouse -r requirements.txt; \
-    else \
-        pip install -r requirements.txt; \
-    fi && \
+RUN pip install --find-links=/wheelhouse -r requirements.txt && \
     rm -rf /wheelhouse
 
 COPY . .
