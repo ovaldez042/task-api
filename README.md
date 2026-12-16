@@ -1,21 +1,23 @@
 # Task API
 
-REST API for task management, developed with Python, Django and Django REST Framework.
+A RESTful API for task management built with Python, Django and Django REST Framework. It provides user registration, JWT authentication and secure task management with per-user data isolation.
 
-The API provides user registration, JWT authentication and task management through CRUD operations. Each authenticated user can access and manage only their own tasks.
+The project supports SQLite for local development and PostgreSQL for Docker-based environments.
 
 ## Features
 
 - User registration with password validation.
-- JWT authentication using access and refresh tokens.
+- JWT authentication with access and refresh tokens.
 - Refresh token rotation and blacklisting.
 - Protected task endpoints.
-- User-owned tasks and access isolation.
-- Create, retrieve, update and delete tasks.
-- Filter tasks by status.
+- User-owned tasks with strict data isolation.
+- Full CRUD operations.
+- Filtering tasks by status.
 - Configurable pagination.
 - Input validation and appropriate HTTP responses.
-- Automated tests.
+- Automated tests using SQLite and PostgreSQL.
+- Docker and Docker Compose support.
+- Continuous integration with GitHub Actions.
 
 ## Technologies
 
@@ -25,14 +27,25 @@ The API provides user registration, JWT authentication and task management throu
 | Django | 5.2.19 |
 | Django REST Framework | 3.18.3 |
 | Simple JWT | 5.5.1 |
+| Psycopg | 3.3.10 |
+| PostgreSQL | 17 |
 | SQLite | Development database |
-| Git | Version control |
+| Gunicorn | 23.0.0 |
+| Docker | Docker Compose |
+| GitHub Actions | CI |
 
 ## Requirements
 
-- Python 3.12.
-- pip.
-- Git.
+For local development:
+
+- Python 3.12
+- pip
+- Git
+
+For containerized execution:
+
+- Docker Desktop or Docker Engine
+- Docker Compose
 
 ## Installation
 
@@ -45,14 +58,14 @@ cd task-api
 
 ### 2. Create a virtual environment
 
-**Windows PowerShell:**
+Windows PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-**Linux / macOS:**
+Linux / macOS:
 
 ```bash
 python3 -m venv .venv
@@ -67,23 +80,26 @@ python -m pip install -r requirements.txt
 
 ### 4. Configure environment variables
 
-Create a `.env` file in the project root using `.env.example` as a reference.
+Create a `.env` file based on `.env.example`.
+
+Configure your Django secret key and development settings:
 
 ```env
 DJANGO_SECRET_KEY=your-secret-key
 DJANGO_DEBUG=False
 DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+DB_ENGINE=sqlite
 ```
 
-Generate a secret key with:
+Generate a secure secret key:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-Use the generated value for `DJANGO_SECRET_KEY`. Do not publish the `.env` file.
+Never commit your `.env` file or expose production credentials.
 
-### 5. Apply database migrations
+### 5. Apply migrations
 
 ```bash
 python manage.py migrate
@@ -95,7 +111,67 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-The API will be available at:
+The application will be available at:
+
+`http://127.0.0.1:8000/`
+
+## Docker deployment
+
+Docker Compose runs the Django application with PostgreSQL.
+
+### 1. Configure environment variables
+
+Make sure your `.env` file contains the following database variables:
+
+```env
+DB_NAME=task_api
+DB_USER=task_api
+DB_PASSWORD=your-strong-database-password
+```
+
+Keep your actual credentials private.
+
+### 2. Build and start the services
+
+```bash
+docker compose up --build -d
+```
+
+### 3. Check service status
+
+```bash
+docker compose ps
+```
+
+PostgreSQL must report `healthy`, and the web service must be running.
+
+### 4. View application logs
+
+```bash
+docker compose logs --tail=100 web
+```
+
+### 5. Run tests inside Docker
+
+```bash
+docker compose exec web python manage.py test
+```
+
+### 6. Stop the services
+
+```bash
+docker compose down
+```
+
+To remove containers and the PostgreSQL data volume:
+
+```bash
+docker compose down -v
+```
+
+**Warning:** The `-v` option permanently deletes the PostgreSQL data stored in the Compose volume.
+
+The API is exposed on:
 
 `http://127.0.0.1:8000/`
 
@@ -131,7 +207,7 @@ Request:
 }
 ```
 
-The response includes an access token and a refresh token.
+The response contains an access token and a refresh token.
 
 ### Refresh access token
 
@@ -145,7 +221,7 @@ Request:
 }
 ```
 
-Refresh tokens are rotated and previously used refresh tokens are blacklisted.
+Refresh tokens are rotated and previously used tokens are blacklisted.
 
 ### Authenticated requests
 
@@ -155,7 +231,7 @@ Protected endpoints require the access token in the Authorization header:
 Authorization: Bearer YOUR_ACCESS_TOKEN
 ```
 
-Token configuration:
+### JWT configuration
 
 - Access token lifetime: 15 minutes.
 - Refresh token lifetime: 1 day.
@@ -219,7 +295,11 @@ The task owner is assigned automatically from the authenticated user. The `owner
 GET /api/tasks/?status=pending
 ```
 
-Valid values are `pending`, `in_progress` and `done`.
+Valid values:
+
+- `pending`
+- `in_progress`
+- `done`
 
 Invalid status values return HTTP 400.
 
@@ -246,7 +326,8 @@ The API enforces ownership at the queryset level:
 - Users can list only their own tasks.
 - Users cannot retrieve another user's tasks.
 - Users cannot update or delete another user's tasks.
-- Task ownership is assigned by the server and cannot be changed through the API.
+- Task ownership is assigned by the server.
+- The owner field cannot be modified through the API.
 
 ## HTTP status codes
 
@@ -261,30 +342,56 @@ The API enforces ownership at the queryset level:
 
 ## Automated tests
 
-Run the test suite with:
+Run the test suite locally:
 
 ```bash
 python manage.py test
 ```
 
-The current test suite contains 19 tests covering:
+Run it using Docker and PostgreSQL:
+
+```bash
+docker compose exec web python manage.py test
+```
+
+The current test suite contains 21 tests covering:
 
 - User registration.
 - Password validation and confirmation.
 - JWT token generation.
 - JWT refresh and token rotation.
 - Refresh token blacklisting.
-- Access using a real JWT.
 - Authentication requirements.
+- Access using real JWTs.
 - User task isolation.
 - Task CRUD operations.
 - Input validation.
 - Pagination and status filtering.
 
+## Continuous integration
+
+GitHub Actions runs automated checks on pushes and pull requests targeting the `main` branch.
+
+The CI workflow:
+
+1. Sets up Python 3.12.
+2. Starts a PostgreSQL 17 service.
+3. Installs project dependencies.
+4. Runs Django system checks.
+5. Checks for missing migrations.
+6. Executes the automated test suite against PostgreSQL.
+
+Workflow configuration:
+
+`.github/workflows/ci.yml`
+
 ## Project structure
 
 ```text
 task-api/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── config/
 │   ├── settings.py
 │   ├── urls.py
@@ -298,8 +405,13 @@ task-api/
 │   ├── urls.py
 │   ├── tests.py
 │   └── admin.py
+├── wheelhouse/
+│   └── .gitkeep
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
 ├── LICENSE
 ├── manage.py
 ├── requirements.txt
@@ -308,26 +420,21 @@ task-api/
 
 ## Technical decisions
 
-- **Django REST Framework:** Provides API views, serialization, validation and HTTP response handling.
-- **Simple JWT:** Implements stateless authentication using access and refresh tokens.
-- **Django user model:** Provides user management and password hashing.
-- **ModelViewSet:** Centralizes CRUD operations.
-- **Queryset ownership filtering:** Ensures users can access only their own tasks.
-- **SQLite:** Simplifies local development without requiring an external database.
-- **PageNumberPagination:** Controls response size and pagination.
+- **Django REST Framework:** API views, serialization, validation and HTTP responses.
+- **Simple JWT:** Stateless authentication using access and refresh tokens.
+- **Django user model:** User management and password hashing.
+- **ModelViewSet:** Centralized CRUD operations.
+- **Queryset ownership filtering:** Enforces per-user task isolation.
+- **SQLite:** Simplifies local development.
+- **PostgreSQL:** Provides a production-oriented relational database.
+- **Docker Compose:** Coordinates the API and database services.
+- **Gunicorn:** Runs the Django application in the container.
+- **GitHub Actions:** Automates checks and tests.
 - **Automated tests:** Validate authentication, authorization and API behavior.
-
-## Future improvements
-
-- PostgreSQL integration.
-- OpenAPI documentation with Swagger UI.
-- Docker and Docker Compose.
-- Continuous integration with GitHub Actions.
-- Additional integration and security tests.
 
 ## AI-assisted development
 
-ChatGPT was used as a development support tool for requirement analysis, implementation guidance, code review and troubleshooting. Proposed changes were reviewed and tested locally.
+ChatGPT was used as a development support tool for requirement analysis, implementation guidance, code review and troubleshooting. Proposed changes were reviewed and tested.
 
 ## License
 

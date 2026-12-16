@@ -1,0 +1,72 @@
+name: Django CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: task_api
+          POSTGRES_USER: task_api
+          POSTGRES_PASSWORD: task_api_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U task_api -d task_api"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Django system check
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DB_ENGINE: postgres
+          DB_NAME: task_api
+          DB_USER: task_api
+          DB_PASSWORD: task_api_test_password
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+        run: python manage.py check
+
+      - name: Check migrations
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DB_ENGINE: postgres
+          DB_NAME: task_api
+          DB_USER: task_api
+          DB_PASSWORD: task_api_test_password
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run tests
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DB_ENGINE: postgres
+          DB_NAME: task_api
+          DB_USER: task_api
+          DB_PASSWORD: task_api_test_password
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+        run: python manage.py test
