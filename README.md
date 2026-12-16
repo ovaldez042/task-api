@@ -175,6 +175,27 @@ The API is exposed on:
 
 `http://127.0.0.1:8000/`
 
+## API documentation
+
+Interactive API documentation is available through Swagger UI:
+
+- Swagger UI: `http://127.0.0.1:8000/api/docs/`
+- OpenAPI schema: `http://127.0.0.1:8000/api/schema/`
+
+Use the **Authorize** control in Swagger UI and provide a valid JWT access token using the Bearer authentication scheme. Public registration and token endpoints do not require authentication.
+
+## Django Admin
+
+The Django Admin interface is available at `http://127.0.0.1:8000/admin/`.
+
+Create an administrator account with:
+
+```bash
+python manage.py createsuperuser
+```
+
+The task administration list supports filtering by status and due date, searching by task and owner, and viewing task ownership.
+
 ## Authentication
 
 The API uses JSON Web Tokens (JWT).
@@ -354,7 +375,7 @@ Run it using Docker and PostgreSQL:
 docker compose exec web python manage.py test
 ```
 
-The current test suite contains 21 tests covering:
+The current test suite contains 23 tests covering:
 
 - User registration.
 - Password validation and confirmation.
@@ -389,33 +410,34 @@ Workflow configuration:
 
 ```text
 task-api/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── config/
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-├── tasks/
-│   ├── migrations/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── views.py
-│   ├── urls.py
-│   ├── tests.py
-│   └── admin.py
-├── wheelhouse/
-│   └── .gitkeep
-├── .dockerignore
-├── .env.example
-├── .gitignore
-├── Dockerfile
-├── docker-compose.yml
-├── LICENSE
-├── manage.py
-├── requirements.txt
-└── README.md
+|-- .github/
+|   `-- workflows/
+|       `-- ci.yml
+|-- config/
+|   |-- settings.py
+|   |-- urls.py
+|   |-- asgi.py
+|   `-- wsgi.py
+|-- tasks/
+|   |-- migrations/
+|   |-- models.py
+|   |-- serializers.py
+|   |-- views.py
+|   |-- urls.py
+|   |-- tests.py
+|   |-- test_admin.py
+|   `-- admin.py
+|-- wheelhouse/
+|   `-- .gitkeep
+|-- .dockerignore
+|-- .env.example
+|-- .gitignore
+|-- Dockerfile
+|-- docker-compose.yml
+|-- LICENSE
+|-- manage.py
+|-- requirements.txt
+`-- README.md
 ```
 
 ## Technical decisions
